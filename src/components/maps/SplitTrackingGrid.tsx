@@ -1,5 +1,4 @@
 import { useMemo } from "react"
-import { Polyline } from "react-leaflet"
 import { X } from "lucide-react"
 import type { Vehicle } from "@/types"
 import { mockRoute } from "@/api/mock"
@@ -8,6 +7,7 @@ import { getBreachCount } from "@/utils/geofenceBreachLog"
 import { cn } from "@/utils/helpers"
 import LiveMap from "./LiveMap"
 import VehicleMarker from "./VehicleMarker"
+import GoogleMapsPolyline from "./GoogleMapsPolyline"
 import StatusBadge from "@/components/common/StatusBadge"
 
 interface Props {
@@ -53,9 +53,9 @@ export default function SplitTrackingGrid({ vehicles, onRemove }: Props) {
             {/* Map */}
             <div className="h-full w-full">
               <LiveMap points={mapPoints} center={center} zoom={14}>
-                <VehicleMarker vehicle={vehicle} />
-                <Polyline positions={route.points} pathOptions={{ color: route.color, weight: 4, opacity: 0.85 }} />
-              </LiveMap>
+  <VehicleMarker vehicle={vehicle} />
+  <GoogleMapsPolyline points={route.points} color={route.color} weight={4} opacity={0.85} />
+</LiveMap>
             </div>
 
             {/* Vehicle Information Overlay Card */}

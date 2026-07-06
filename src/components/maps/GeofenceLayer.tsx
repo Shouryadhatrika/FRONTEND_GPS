@@ -1,6 +1,7 @@
-import { Circle, Polygon, Tooltip } from "react-leaflet"
+import { useEffect } from "react"
+import { useMap } from "@vis.gl/react-google-maps"
 import type { Geofence } from "@/types"
-import { ZONES } from "@/utils/constants"
+import { toLatLngLiteral } from "@/utils/googleMaps"
 
 interface Props {
   geofences: Geofence[]
@@ -18,46 +19,58 @@ const ZONE_COLORS: Record<number, string> = {
   9: "#6366f1", // indigo
 }
 
+/** Renders geofence circles/polygons imperatively, since the maps library doesn't ship shape components. */
 export default function GeofenceLayer({ geofences }: Props) {
-  return (
-    <>
-      {geofences.map((geofence) => {
-        const color = ZONE_COLORS[geofence.zoneId] || "#6b7280"
-        
-        return geofence.shape === "circle" && geofence.center && geofence.radiusMeters ? (
-          <Circle
-            key={geofence.id}
-            center={geofence.center}
-            radius={geofence.radiusMeters}
-            pathOptions={{
-              color,
-              fill: true,
-              fillColor: color,
-              fillOpacity: 0.1,
-              weight: 2,
-              opacity: 0.7,
-              dashArray: "5, 5",
-            }}
-          >
-            <Tooltip>{geofence.name}</Tooltip>
-          </Circle>
-        ) : geofence.shape === "polygon" && geofence.points && geofence.points.length > 0 ? (
-          <Polygon
-            key={geofence.id}
-            positions={geofence.points}
-            pathOptions={{
-              color,
-              fill: true,
-              fillColor: color,
-              fillOpacity: 0.1,
-              weight: 2,
-              opacity: 0.7,
-            }}
-          >
-            <Tooltip>{geofence.name}</Tooltip>
-          </Polygon>
-        ) : null
-      })}
-    </>
-  )
+  const map = useMap()
+
+  useEffect(() => {
+    if (!map) return
+
+    const shapes: Array<google.maps.Circle | google.maps.Polygon> = []
+    const infoWindow = new google.maps.InfoWindow()
+
+    for (const geofence of geofences) {
+      const color = ZONE_COLORS[geofence.zoneId] || "#6b7280"
+      let shape: google.maps.Circle | google.maps.Polygon | null = null
+
+      if (geofence.shape === "circle" && geofence.center && geofence.radiusMeters) {
+        shape = new google.maps.Circle({
+          center: toLatLngLiteral(geofence.center),
+          radius: geofence.radiusMeters,
+          strokeColor: color,
+          strokeOpacity: 0.7,
+          strokeWeight: 2,
+          fillColor: color,
+          fillOpacity: 0.1,
+        })
+      } else if (geofence.shape === "polygon" && geofence.points && geofence.points.length > 0) {
+        shape = new google.maps.Polygon({
+          paths: geofence.points.map(toLatLngLiteral),
+          strokeColor: color,
+          strokeOpacity: 0.7,
+          strokeWeight: 2,
+          fillColor: color,
+          fillOpacity: 0.1,
+        })
+      }
+
+      if (shape) {
+        shape.setMap(map)
+        shape.addListener("mouseover", (e: google.maps.MapMouseEvent) => {
+          infoWindow.setContent(geofence.name)
+          infoWindow.setPosition(e.latLng)
+          infoWindow.open(map)
+        })
+        shape.addListener("mouseout", () => infoWindow.close())
+        shapes.push(shape)
+      }
+    }
+
+    return () => {
+      shapes.forEach((s) => s.setMap(null))
+      infoWindow.close()
+    }
+  }, [map, geofences])
+
+  return null
 }

@@ -61,11 +61,7 @@ export default function Login() {
               alt="TS Traffic Police"
               className="mb-6 max-h-[60px] w-auto"
             />
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Sign in to your account</h2>
-            <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
-              Enter your credentials to access the dashboard.
-            </p>
-
+           
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
                 <label htmlFor="username" className="mb-1.5 block text-[12px] font-semibold text-slate-600 dark:text-slate-300">
@@ -169,7 +165,7 @@ export default function Login() {
             </div>
 
             <p className="mt-6 text-center text-[11px] text-slate-400">
-              © 2026 Tecdatum InfoServices Pvt.Ltd.
+              © 2026 KALYUG-MODERN STARTUP.
             </p>
           </div>
         </div>

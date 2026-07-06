@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react"
-import { Polyline } from "react-leaflet"
 import { RefreshCw } from "lucide-react"
 import type { Geofence, RoutePoint, Vehicle } from "@/types"
 import { getLive } from "@/api/live"
@@ -10,6 +9,7 @@ import { cn, formatTime, psForZone } from "@/utils/helpers"
 import LoadingSpinner from "@/components/common/LoadingSpinner"
 import LiveMap from "./LiveMap"
 import VehicleMarker from "./VehicleMarker"
+import GoogleMapsPolyline from "./GoogleMapsPolyline"
 import SplitTrackingGrid from "./SplitTrackingGrid"
 import GeofenceLayer from "./GeofenceLayer"
 
@@ -18,6 +18,11 @@ interface Props {
 }
 
 const MAX_TRACKING = 4
+
+/** Keeps only [lat, lng] tuples with finite numeric coordinates. */
+function isValidPoint(p: [number, number]): boolean {
+  return Number.isFinite(p[0]) && Number.isFinite(p[1])
+}
 
 export default function TrackingView({ mode }: Props) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([])
@@ -97,9 +102,15 @@ export default function TrackingView({ mode }: Props) {
     })
   }, [mode, selectedVehicles])
 
+  // Only ever pass valid, finite coordinates down to the map layer —
+  // vehicles without a GPS fix yet (null/undefined/NaN lat/lng) are skipped.
   const mapPoints = useMemo<Array<[number, number]>>(() => {
-    if (mode === "tracking") return routes.flatMap((r) => r.points)
-    return selectedVehicles.map((v) => [v.latitude, v.longitude])
+    if (mode === "tracking") {
+      return routes.flatMap((r) => r.points).filter(isValidPoint)
+    }
+    return selectedVehicles
+      .map((v) => [v.latitude, v.longitude] as [number, number])
+      .filter(isValidPoint)
   }, [mode, routes, selectedVehicles])
 
   // For tracking mode with selections, switch to grid; otherwise use single map
@@ -260,7 +271,7 @@ export default function TrackingView({ mode }: Props) {
               <VehicleMarker key={v.id} vehicle={v} />
             ))}
             {routes.map((r) => (
-              <Polyline key={r.id} positions={r.points} pathOptions={{ color: r.color, weight: 4, opacity: 0.85 }} />
+              <GoogleMapsPolyline key={r.id} points={r.points} color={r.color} weight={4} opacity={0.85} />
             ))}
             {showGeofences && <GeofenceLayer geofences={geofences} />}
           </LiveMap>

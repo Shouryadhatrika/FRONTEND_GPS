@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react"
-import { MapContainer, TileLayer, useMap } from "react-leaflet"
-import L from "leaflet"
+import { Map, useMap } from "@vis.gl/react-google-maps"
 import { MAP_CENTER, MAP_DEFAULT_ZOOM } from "@/utils/constants"
+import { isValidLatLng, toLatLngLiteral } from "@/utils/googleMaps"
 
 interface FitBoundsProps {
   points: Array<[number, number]>
@@ -14,24 +14,29 @@ function MapController({ points, center, zoom }: FitBoundsProps) {
   const map = useMap()
 
   useEffect(() => {
-    if (center) {
-      map.setView(center, zoom ?? 15)
-      return
-    }
-    if (points.length === 0) return
-    if (points.length === 1) {
-      map.setView(points[0], zoom ?? 14)
-      return
-    }
-    const bounds = L.latLngBounds(points)
-    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 })
-  }, [map, points, center, zoom])
+    if (!map) return
 
-  // Ensure correct sizing when the container becomes visible (modals/panels).
-  useEffect(() => {
-    const id = setTimeout(() => map.invalidateSize(), 120)
-    return () => clearTimeout(id)
-  }, [map])
+    if (center) {
+      map.panTo(toLatLngLiteral(center))
+      map.setZoom(zoom ?? 15)
+      return
+    }
+
+    // Only trust points with finite, valid numeric coordinates —
+    // vehicles without a GPS fix yet can otherwise crash bounds.extend().
+    const validPoints = points.filter(isValidLatLng)
+    if (validPoints.length === 0) return
+
+    if (validPoints.length === 1) {
+      map.panTo(toLatLngLiteral(validPoints[0]))
+      map.setZoom(zoom ?? 14)
+      return
+    }
+
+    const bounds = new google.maps.LatLngBounds()
+    validPoints.forEach((p) => bounds.extend(toLatLngLiteral(p)))
+    map.fitBounds(bounds, 48)
+  }, [map, points, center, zoom])
 
   return null
 }
@@ -46,19 +51,17 @@ interface Props {
 
 export default function LiveMap({ points = [], center, zoom, className, children }: Props) {
   return (
-    <MapContainer
-      center={MAP_CENTER}
-      zoom={MAP_DEFAULT_ZOOM}
-      scrollWheelZoom
+    <Map
+      mapId="DEMO_MAP_ID"
+      defaultCenter={toLatLngLiteral(MAP_CENTER)}
+      defaultZoom={MAP_DEFAULT_ZOOM}
       className={className ?? "h-full w-full"}
       style={{ height: "100%", width: "100%" }}
+      gestureHandling="greedy"
+      disableDefaultUI={false}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
       <MapController points={points} center={center} zoom={zoom} />
       {children}
-    </MapContainer>
+    </Map>
   )
 }

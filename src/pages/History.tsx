@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Marker, Polyline } from "react-leaflet"
+import { AdvancedMarker } from "@vis.gl/react-google-maps"
 import { ArrowRight, Clock, Flag, Gauge, MapPin, Pause, Play, Route as RouteIcon, Timer } from "lucide-react"
 import type { HistoryResponse, Vehicle } from "@/types"
 import { getHistory, getLive } from "@/api/live"
-import { dotIcon } from "@/utils/leaflet"
+import { toLatLngLiteral } from "@/utils/googleMaps"
 import { cn, formatTime } from "@/utils/helpers"
 import { segmentTrips, formatLegDuration, type TripLeg } from "@/utils/tripSegmentation"
 import LiveMap from "@/components/maps/LiveMap"
+import GoogleMapsPolyline from "@/components/maps/GoogleMapsPolyline"
 import LoadingSpinner from "@/components/common/LoadingSpinner"
 import TripDetailModal from "@/components/history/TripDetailModal"
 
@@ -220,11 +221,25 @@ export default function History() {
           </div>
         ) : (
           <>
-            <LiveMap points={points}>
-              <Polyline positions={points} pathOptions={{ color: "#94a3b8", weight: 3, opacity: 0.5 }} />
-              <Polyline positions={traveled} pathOptions={{ color: "#29abe2", weight: 5, opacity: 0.9 }} />
-              {current && <Marker position={[current.latitude, current.longitude]} icon={dotIcon("#29abe2", 18)} />}
-            </LiveMap>
+           <LiveMap points={points}>
+  <GoogleMapsPolyline points={points} color="#94a3b8" weight={3} opacity={0.5} />
+  <GoogleMapsPolyline points={traveled} color="#29abe2" weight={5} opacity={0.9} />
+  {current && (
+    <AdvancedMarker position={toLatLngLiteral([current.latitude, current.longitude])}>
+      <span
+        style={{
+          display: "block",
+          width: 18,
+          height: 18,
+          borderRadius: 9999,
+          background: "#29abe2",
+          border: "2px solid #ffffff",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.4)",
+        }}
+      />
+    </AdvancedMarker>
+  )}
+</LiveMap>
             <div className="absolute bottom-3 left-1/2 z-[2] flex -translate-x-1/2 items-center gap-3 rounded-full bg-white/95 px-4 py-2 text-[12px] shadow-lg dark:bg-[#0f1a28]/95">
               <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {current ? formatTime(current.timestamp) : "-"}

@@ -139,8 +139,8 @@ export default function Sidebar({ collapsed, mobileOpen, onCloseMobile }: Props)
           </div>
           {!collapsed && (
             <div className="leading-tight">
-              <p className="text-[13px] font-bold">TS Traffic GPS</p>
-              <p className="text-[10px] text-slate-400">Hyderabad Police</p>
+              <p className="text-[13px] font-bold">HYDERABAD CITY </p>
+              <p className="text-[10px] text-slate-400">Traffic  Police</p>
             </div>
           )}
         </div>

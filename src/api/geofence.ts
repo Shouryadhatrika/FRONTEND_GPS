@@ -3,7 +3,7 @@ import { mockGeofences } from "./mock"
 import { request } from "./client"
 
 export async function getGeofences(): Promise<Geofence[]> {
-  return request<Geofence[]>("/api/geofences", {
+  return request<Geofence[]>("/geofences", {
     fallback: () => mockGeofences(),
   })
 }
